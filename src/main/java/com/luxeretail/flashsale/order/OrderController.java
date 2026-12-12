@@ -21,7 +21,21 @@ public class OrderController {
     private final RestClient restClient = RestClient.create();
 
     @PostMapping
-    public ResponseEntity<?> placeOrder(@RequestBody FlashOrder order) {
+    public ResponseEntity<?> placeOrder(@RequestBody Map<String, Object> payload) {
+        FlashOrder order = new FlashOrder();
+        if (payload.get("sku") != null) {
+            order.setSku(payload.get("sku").toString());
+        }
+        if (payload.get("quantity") != null) {
+            order.setQuantity(Integer.parseInt(payload.get("quantity").toString()));
+        }
+        if (payload.get("totalAmount") != null) {
+            order.setTotalAmount(Double.valueOf(payload.get("totalAmount").toString()));
+        }
+        if (payload.get("customerEmail") != null) {
+            order.setCustomerEmail(payload.get("customerEmail").toString());
+        }
+
         // 1. Call Inventory Microservice (/api/inventory/deduct)
         String inventoryUrl = "http://inventory-service:8080/api/inventory/deduct?sku="
                 + order.getSku() + "&quantity=" + order.getQuantity();

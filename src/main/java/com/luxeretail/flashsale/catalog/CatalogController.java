@@ -15,7 +15,23 @@ public class CatalogController {
     private final ProductRepository repo;
 
     @PostMapping("/products")
-    public Product addProduct(@RequestBody Product product) {
+    public Product addProduct(@RequestBody Map<String, Object> payload) {
+        Product product = new Product();
+        if (payload.get("id") != null) {
+            product.setId(Long.valueOf(payload.get("id").toString()));
+        }
+        if (payload.get("sku") != null) {
+            product.setSku(payload.get("sku").toString());
+        }
+        if (payload.get("name") != null) {
+            product.setName(payload.get("name").toString());
+        }
+        if (payload.get("price") != null) {
+            product.setPrice(Double.valueOf(payload.get("price").toString()));
+        }
+        if (payload.get("flashSaleActive") != null) {
+            product.setFlashSaleActive(Boolean.parseBoolean(payload.get("flashSaleActive").toString()));
+        }
         return repo.save(product);
     }
 
