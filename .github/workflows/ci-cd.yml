@@ -25,10 +25,11 @@ jobs:
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: >
-          mvn -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
-          -Dsonar.prabhathkaluarachchi_luxflashsale
+          mvn -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:4.0.0.4121:sonar
+          -Dsonar.projectKey=prabhathkaluarachchi_luxflashsale
           -Dsonar.organization=prabhathkaluarachchi
           -Dsonar.host.url=https://sonarcloud.io
+          -Dsonar.token=${{ secrets.SONAR_TOKEN }}
 
       - name: 4. Build Docker Image
         run: docker build -t luxeretail-flashsale:latest .
