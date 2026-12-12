@@ -4,7 +4,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
+import java.util.Map;
+import org.springframework.context.annotation.Profile;
 
+@Profile("catalog")
 @RestController
 @RequestMapping("/api/catalog")
 @RequiredArgsConstructor
@@ -19,6 +22,16 @@ public class CatalogController {
     @GetMapping("/products")
     public List<Product> getAllProducts() {
         return repo.findAll();
+    }
+
+    @GetMapping("/products/flash")
+    public List<Product> getFlashSaleProducts() {
+        return repo.findByFlashSaleActiveTrue();
+    }
+
+    @GetMapping("/health")
+    public Map<String, String> health() {
+        return Map.of("status", "UP", "service", "catalog-service");
     }
 
     @GetMapping("/products/{sku}")
