@@ -1,0 +1,83 @@
+name: EEI6369 DevSecOps CI/CD Pipeline
+
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build-scan-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Checkout Source Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 2. Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: 3. Maven Build & SonarCloud SAST Scan
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: >
+          mvn -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+          -Dsonar.projectKey=prabhathkaluarachchi_luxflashsale
+          -Dsonar.organization=prabhathkaluarachchi
+          -Dsonar.host.url=https://sonarcloud.io
+
+      - name: 4. Build Docker Image
+        run: docker build -t luxeretail-flashsale:latest .
+
+      - name: 5. Trivy Container Vulnerability Scan
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: 'luxeretail-flashsale:latest'
+          format: 'table'
+          exit-code: '0'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          severity: 'CRITICAL,HIGH'
+
+      - name: 6. Save Docker Image to Tar
+        run: docker save luxeretail-flashsale:latest | gzip > luxeretail-app.tar.gz
+
+      - name: 7. Transfer Image to AWS EC2
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ec2-user
+          key: ${{ secrets.EC2_SSH_KEY }}
+          source: "luxeretail-app.tar.gz"
+          target: "/home/ec2-user/"
+
+      - name: 8. Fetch Secrets from AWS Secrets Manager & Deploy Container
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ec2-user
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            # Fetch DB credentials securely via EC2 IAM Role
+            SECRET_JSON=$(aws secretsmanager get-secret-value --secret-id eei6369/luxeretail/db --region ${{ secrets.AWS_REGION }} --query SecretString --output text)
+            DB_USER=$(echo $SECRET_JSON | jq -r .DB_USER)
+            DB_PASSWORD=$(echo $SECRET_JSON | jq -r .DB_PASSWORD)
+
+            # Load Docker image & restart container
+            docker load < /home/ec2-user/luxeretail-app.tar.gz
+            docker stop luxeretail-container || true
+            docker rm luxeretail-container || true
+
+            docker run -d --name luxeretail-container \
+              --restart always \
+              -p 8080:8080 \
+              -e DB_URL="jdbc:postgresql://${{ secrets.RDS_ENDPOINT }}:5432/luxedb" \
+              -e DB_USER="$DB_USER" \
+              -e DB_PASSWORD="$DB_PASSWORD" \
+              luxeretail-flashsale:latest
+
+            rm -f /home/ec2-user/luxeretail-app.tar.gz
