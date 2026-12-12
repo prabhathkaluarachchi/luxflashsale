@@ -26,8 +26,8 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: >
           mvn -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
-          -Dsonar.projectKey=pasindu526_luxflashsale
-          -Dsonar.organization=pasindu526
+          -Dsonar.prabhathkaluarachchi_luxflashsale
+          -Dsonar.organization=prabhathkaluarachchi
           -Dsonar.host.url=https://sonarcloud.io
 
       - name: 4. Build Docker Image
