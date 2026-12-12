@@ -26,8 +26,8 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: >
           mvn -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
-          -Dsonar.projectKey=prabhathkaluarachchi_luxflashsale
-          -Dsonar.organization=prabhathkaluarachchi
+          -Dsonar.projectKey=pasindu526_luxflashsale
+          -Dsonar.organization=pasindu526
           -Dsonar.host.url=https://sonarcloud.io
 
       - name: 4. Build Docker Image
@@ -64,8 +64,8 @@ jobs:
           script: |
             # Fetch DB credentials securely via EC2 IAM Role
             SECRET_JSON=$(aws secretsmanager get-secret-value --secret-id eei6369/luxeretail/db --region ${{ secrets.AWS_REGION }} --query SecretString --output text)
-            DB_USER=$(echo $SECRET_JSON | jq -r .DB_USER)
-            DB_PASSWORD=$(echo $SECRET_JSON | jq -r .DB_PASSWORD)
+            DB_USER=$(python3 -c "import sys, json; print(json.loads(sys.argv[1])['DB_USER'])" "$SECRET_JSON")
+            DB_PASSWORD=$(python3 -c "import sys, json; print(json.loads(sys.argv[1])['DB_PASSWORD'])" "$SECRET_JSON")
 
             # Load Docker image & restart container
             docker load < /home/ec2-user/luxeretail-app.tar.gz
